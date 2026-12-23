@@ -5,6 +5,7 @@ import { SessionCard } from "@/components/dashboard/SessionCard";
 import { ProfileMenu } from "@/components/ProfileMenu";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { getSessionStatus } from "@/lib/sessionDate";
 
 interface Session {
   _id: string;
@@ -20,6 +21,7 @@ export default function StudentDashboard() {
   const [sessions, setSessions] = useState<Session[]>([]);
   const [link, setLink] = useState("");
   const [currentUser, setCurrentUser] = useState<any>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
     // Fetch User
@@ -35,33 +37,24 @@ export default function StudentDashboard() {
       .then((data) => setSessions(data.sessions || []));
   }, []);
 
-  const now = new Date();
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setNowMs(Date.now());
+    }, 30000);
+    return () => clearInterval(interval);
+  }, []);
 
-  const liveSessions = sessions.filter((s) => {
-    const start = new Date(s.startTime);
-    const end = new Date(start.getTime() + s.duration * 60000);
+  const liveSessions = sessions.filter(
+    (s) => getSessionStatus(s, nowMs) === "LIVE"
+  );
 
-    // If manually ended, exclude from Live
-    if (s.status === "ENDED") return false;
+  const upcomingSessions = sessions.filter(
+    (s) => getSessionStatus(s, nowMs) === "SCHEDULED"
+  );
 
-    // FORCE "Ended" if time is up, even if status says LIVE
-    if (now >= end) return false;
-
-    return now >= start || s.status === "LIVE";
-  });
-
-  const upcomingSessions = sessions.filter((s) => {
-    const start = new Date(s.startTime);
-    // Only future starts
-    return now < start && s.status !== "LIVE" && s.status !== "ENDED";
-  });
-
-  const recentSessions = sessions.filter((s) => {
-    const start = new Date(s.startTime);
-    const end = new Date(start.getTime() + s.duration * 60000);
-
-    return now >= end || s.status === "ENDED";
-  });
+  const recentSessions = sessions.filter(
+    (s) => getSessionStatus(s, nowMs) === "ENDED"
+  );
 
   const revealSession = async () => {
     if (!link) return;

@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { parseSessionDateTime } from "@/lib/sessionDate";
 
 const schema = z.object({
     topic: z.string().min(3),
@@ -36,7 +37,11 @@ export default function CreateSessionForm({ onSessionCreated }: { onSessionCreat
         setLoading(true);
         try {
            
-            const localDate = new Date(data.date);
+            const localDate = parseSessionDateTime(data.date);
+            if (Number.isNaN(localDate.getTime())) {
+                alert("Please enter a valid date and time (DD/MM/YYYY).");
+                return;
+            }
             const isoDate = localDate.toISOString();
 
             const res = await fetch("/api/sessions", {

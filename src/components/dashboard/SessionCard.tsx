@@ -1,10 +1,12 @@
 
+import { useEffect, useState } from "react";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { useTheme } from "next-themes";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Clock, ExternalLink, Calendar, Copy } from "lucide-react";
 import { UserAvatar } from "../UserAvatar";
+import { formatSessionDate, getSessionStatus } from "@/lib/sessionDate";
 
 const CARD_COLORS = [
     "#e5f1ff", // Blueish
@@ -39,22 +41,18 @@ export function SessionCard({ session, isTeacher }: { session: any, isTeacher: b
     const darkColor = colors.dark;
     const status = session.status === "LIVE" ? "Live" : session.status === "SCHEDULED" ? "Scheduled" : "Ended";
 
-    const now = new Date();
+    const [nowMs, setNowMs] = useState(() => Date.now());
+
+    useEffect(() => {
+        if (session.status === "ENDED") return;
+        const interval = setInterval(() => {
+            setNowMs(Date.now());
+        }, 30000);
+        return () => clearInterval(interval);
+    }, [session.status]);
+
     const start = new Date(session.startTime);
-    const end = new Date(start.getTime() + session.duration * 60000);
-
-    let computedStatus = "SCHEDULED";
-   
-
-    if (now >= end) {
-        computedStatus = "ENDED";
-    } else if (now >= start) {
-        computedStatus = "LIVE";
-    } else {
-        computedStatus = "SCHEDULED";
-    }
-
-    if (session.status === "ENDED") computedStatus = "ENDED";
+    const computedStatus = getSessionStatus(session, nowMs);
 
     const isDark = theme === "dark";
 
@@ -89,11 +87,11 @@ export function SessionCard({ session, isTeacher }: { session: any, isTeacher: b
                 <div className="space-y-1 text-sm text-gray-600 dark:text-gray-300">
                     <div className="flex items-center gap-2">
                         <Calendar className="h-4 w-4" />
-                        <span>{new Date(session.startTime).toLocaleDateString()}</span>
+                        <span>{formatSessionDate(start)}</span>
                     </div>
                     <div className="flex items-center gap-2">
                         <Clock className="h-4 w-4" />
-                        <span>{new Date(session.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} ({session.duration} min)</span>
+                        <span>{start.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} ({session.duration} min)</span>
                     </div>
                 </div>
             </CardContent>

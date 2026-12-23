@@ -4,6 +4,7 @@ import { connectDB } from "@/lib/db";
 import Session from "@/models/Session";
 import { jwtVerify } from "jose"; 
 import { cookies } from "next/headers";
+import { parseSessionDateTime } from "@/lib/sessionDate";
 
 const JWT_SECRET = new TextEncoder().encode(process.env.JWT_SECRET!);
 
@@ -27,7 +28,10 @@ export async function POST(req: Request) {
         await connectDB();
 
         // Calculate start time and duration
-        const startTime = new Date(date); 
+        const startTime = parseSessionDateTime(date);
+        if (Number.isNaN(startTime.getTime())) {
+            return NextResponse.json({ error: "Invalid date or time" }, { status: 400 });
+        }
         
 
         const duration = (parseInt(hours || "0") * 60) + parseInt(minutes || "0");
